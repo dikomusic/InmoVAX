@@ -209,8 +209,10 @@ export const Navbar = () => {
     { label: 'Planes de Publicación', href: '/publicar' },
     { label: 'Foro Comunitario', href: '/foro' },
     { label: 'Presentación del Proyecto (Pitch)', href: '/presentacion' },
-    { label: 'Sobre InmoVAX', href: '/nosotros' },
-    { label: 'Contacto y Soporte', href: '/contacto' },
+    { label: 'Sobre InmoVAX (Empresa, Inversión, Equipo)', href: '/nosotros' },
+    { label: 'Contacto y Soporte', href: '/nosotros#contacto-soporte' },
+    { label: 'Oportunidades de Inversión', href: '/nosotros#inversionistas' },
+    { label: 'Trabaja con Nosotros', href: '/nosotros#empleo' },
   ];
 
   return (

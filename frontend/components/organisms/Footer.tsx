@@ -39,7 +39,10 @@ export const Footer = () => {
           <Link href="/asesores" className="text-content-inverse/70 hover:text-accent transition-colors">Servicios Notariales y Legales</Link>
           <Link href="/publicar" className="text-content-inverse/70 hover:text-accent transition-colors">Publicar con Cartel QR</Link>
           <Link href="/anticretico/todos" className="text-content-inverse/70 hover:text-accent transition-colors">Anticréticos Verificados</Link>
-          <Link href="/contacto" className="text-content-inverse/70 hover:text-accent transition-colors">Contacto y Soporte</Link>
+          <Link href="/nosotros" className="text-content-inverse/70 hover:text-accent transition-colors">Sobre InmoVAX (Empresa y Visión)</Link>
+          <Link href="/nosotros#inversionistas" className="text-content-inverse/70 hover:text-accent transition-colors">Invertir en InmoVAX</Link>
+          <Link href="/nosotros#contacto-soporte" className="text-content-inverse/70 hover:text-accent transition-colors">Contacto y Soporte</Link>
+          <Link href="/nosotros#empleo" className="text-content-inverse/70 hover:text-accent transition-colors">Trabaja con Nosotros</Link>
         </div>
 
         {/* Columna 3: Boletín / Contacto rápido */}
