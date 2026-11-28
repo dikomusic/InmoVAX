@@ -140,7 +140,7 @@ export default function ForoPage() {
   const [newContent, setNewContent] = useState('');
   const [newAuthor, setNewAuthor] = useState('');
 
-  // Cargar temas desde localStorage
+  // Cargar temas desde la nube (Supabase) con caché en localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -157,6 +157,28 @@ export default function ForoPage() {
       if (session?.name) {
         setNewAuthor(session.name);
       }
+
+      // Sincronizar en tiempo real con Supabase Storage (comunidad viva)
+      fetch('/api/forum')
+        .then(res => res.json())
+        .then(data => {
+          if (data.posts && Array.isArray(data.posts) && data.posts.length > 0) {
+            setPosts(data.posts);
+            window.localStorage.setItem(FORUM_STORAGE_KEY, JSON.stringify(data.posts));
+          }
+        })
+        .catch(() => {
+          // Fallback directo al bucket público de Supabase
+          fetch('https://ftebnxosnjyofiakhfap.supabase.co/storage/v1/object/public/property-images/forum/posts.json')
+            .then(r => r.json())
+            .then(cloudPosts => {
+              if (Array.isArray(cloudPosts) && cloudPosts.length > 0) {
+                setPosts(cloudPosts);
+                window.localStorage.setItem(FORUM_STORAGE_KEY, JSON.stringify(cloudPosts));
+              }
+            })
+            .catch(() => {});
+        });
     }
   }, []);
 
@@ -173,12 +195,13 @@ export default function ForoPage() {
     e.preventDefault();
     if (!newTitle.trim() || !newContent.trim()) return;
 
+    const authorName = newAuthor.trim() || 'Usuario InmoVAX';
     const newPost: ForumPost = {
-      id: `post-${Date.now()}`,
+      id: `post-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       title: newTitle.trim(),
       content: newContent.trim(),
       category: newCategory,
-      authorName: newAuthor.trim() || 'Usuario InmoVAX',
+      authorName,
       date: 'Recién publicado',
       upvotes: 1,
       comments: []
@@ -186,6 +209,27 @@ export default function ForoPage() {
 
     const updated = [newPost, ...posts];
     savePosts(updated);
+
+    // Guardar en la nube (Supabase)
+    fetch('/api/forum', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'create_post',
+        title: newPost.title,
+        content: newPost.content,
+        category: newPost.category,
+        authorName: newPost.authorName
+      })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.posts && Array.isArray(data.posts)) {
+          setPosts(data.posts);
+          window.localStorage.setItem(FORUM_STORAGE_KEY, JSON.stringify(data.posts));
+        }
+      })
+      .catch(() => {});
 
     // Limpiar formulario y cerrar modal
     setNewTitle('');
@@ -201,6 +245,13 @@ export default function ForoPage() {
       return p;
     });
     savePosts(updated);
+
+    // Sincronizar voto en Supabase
+    fetch('/api/forum', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'upvote', postId })
+    }).catch(() => {});
   };
 
   const handleAddReply = (postId: string) => {
@@ -211,7 +262,7 @@ export default function ForoPage() {
     const authorName = session?.name || 'Miembro de la Comunidad';
 
     const newComment: ForumComment = {
-      id: `comm-${Date.now()}`,
+      id: `comm-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       authorName,
       text,
       date: 'Hace un momento'
@@ -226,6 +277,26 @@ export default function ForoPage() {
 
     savePosts(updated);
     setReplyText(prev => ({ ...prev, [postId]: '' }));
+
+    // Sincronizar respuesta en Supabase
+    fetch('/api/forum', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'add_comment',
+        postId,
+        text,
+        authorName
+      })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.posts && Array.isArray(data.posts)) {
+          setPosts(data.posts);
+          window.localStorage.setItem(FORUM_STORAGE_KEY, JSON.stringify(data.posts));
+        }
+      })
+      .catch(() => {});
   };
 
   const filteredPosts = posts.filter(post => {

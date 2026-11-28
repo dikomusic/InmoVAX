@@ -95,11 +95,12 @@ export function resolvePropertyCoordinates(property: {
   title?: string;
   ubicacion?: string;
   direccion?: string;
+  address?: string;
   zone?: string;
   latitude?: number | null;
   longitude?: number | null;
 }): LatLng {
-  const text = `${property.zone || ''} ${property.ubicacion || ''} ${property.direccion || ''} ${property.title || ''}`.toLowerCase();
+  const text = `${property.zone || ''} ${property.ubicacion || ''} ${property.direccion || ''} ${property.address || ''} ${property.title || ''}`.toLowerCase();
 
   // 1. Detectar si el texto menciona una zona conocida de La Paz
   let matchedZoneCoords: LatLng | null = null;

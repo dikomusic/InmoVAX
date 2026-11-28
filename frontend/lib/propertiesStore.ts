@@ -90,7 +90,7 @@ export const isMatchingSellerEmail = (emailA?: string, emailB?: string): boolean
 let hasSyncedOnce = false;
 
 const getBackendPropertiesUrl = () => {
-  return `${API_BASE}/properties?status=all`;
+  return `/api/properties?status=all`;
 };
 
 export const syncPropertiesWithCloudBackend = async () => {
@@ -387,39 +387,51 @@ export const addManagedProperty = async (data: NewPropertyInput): Promise<Manage
   const updated = [newProperty, ...all];
   saveManagedProperties(updated);
 
-  // Sincronizar asíncronamente con el Backend en Bun y Supabase
+  // Sincronizar de forma inmediata y persistente con Supabase PostgreSQL vía Next.js API
   if (typeof window !== 'undefined') {
     try {
-      const res = await fetch(`${API_BASE}/properties`, {
+      const payload = {
+        id: newProperty.id,
+        title: newProperty.title,
+        description: newProperty.description,
+        category: newProperty.category,
+        isNegotiable: newProperty.isNegotiable,
+        address: newProperty.address,
+        zone: newProperty.zone,
+        latitude: newProperty.latitude,
+        longitude: newProperty.longitude,
+        type: normalizedType,
+        price: newProperty.price,
+        status: newProperty.status,
+        folioReal: newProperty.folioReal,
+        image: newProperty.image,
+        gallery: newProperty.gallery,
+        authorEmail: newProperty.authorEmail,
+        authorName: newProperty.authorName || 'Vendedor InmoVAX',
+        bedrooms: newProperty.habitaciones,
+        bathrooms: newProperty.banos,
+        areaSqm: newProperty.metros,
+        landAreaSqm: newProperty.landAreaSqm,
+        parkingSpots: newProperty.parkingSpots,
+        amenities: newProperty.amenities
+      };
+
+      // 1. Intentar primero con la ruta Next.js nativa /api/properties (100% compatible con Vercel)
+      let res = await fetch('/api/properties', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: newProperty.id,
-          title: newProperty.title,
-          description: newProperty.description,
-          category: newProperty.category,
-          isNegotiable: newProperty.isNegotiable,
-          address: newProperty.address,
-          zone: newProperty.zone,
-          latitude: newProperty.latitude,
-          longitude: newProperty.longitude,
-          type: normalizedType,
-          price: newProperty.price,
-          status: newProperty.status,
-          folioReal: newProperty.folioReal,
-          image: newProperty.image,
-          gallery: newProperty.gallery,
-          authorEmail: newProperty.authorEmail,
-          authorName: newProperty.authorName || 'Vendedor InmoVAX',
-          bedrooms: newProperty.habitaciones,
-          bathrooms: newProperty.banos,
-          areaSqm: newProperty.metros,
-          landAreaSqm: newProperty.landAreaSqm,
-          parkingSpots: newProperty.parkingSpots,
-          amenities: newProperty.amenities
-        })
+        body: JSON.stringify(payload)
       });
-      
+
+      // 2. Si falla, intentar vía Bun backend local
+      if (!res.ok) {
+        res = await fetch(`${API_BASE}/properties`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+
       if (res.ok) {
         const resData = await res.json().catch(() => null);
         if (resData?.property) {
@@ -429,21 +441,14 @@ export const addManagedProperty = async (data: NewPropertyInput): Promise<Manage
             merged.unshift(resData.property);
           }
           saveManagedProperties(merged);
-        }
-
-        const fetchRes = await fetch(`${API_BASE}/properties?status=all`);
-        if (fetchRes.ok) {
-          const json = await fetchRes.json();
-          if (json.properties && Array.isArray(json.properties) && json.properties.length > 0) {
-            saveManagedProperties(json.properties);
-          }
+          return resData.property;
         }
       } else {
         const errData = await res.json().catch(() => ({}));
-        console.error("Backend error on POST:", errData);
+        console.error("Error al persistir propiedad en Supabase:", errData);
       }
     } catch (err) {
-      console.error("Fetch error on POST:", err);
+      console.error("Fetch error on POST property:", err);
     }
   }
 
